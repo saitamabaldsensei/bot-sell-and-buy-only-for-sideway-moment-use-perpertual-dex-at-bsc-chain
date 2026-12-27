@@ -1,0 +1,64 @@
+
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract SidewayHunter {
+
+    address public owner;
+    address public bot;
+
+    uint256 public supportPrice;
+    uint256 public resistancePrice;
+    uint256 public takeProfit;
+
+    bool public tradingEnabled;
+
+    event BuySignal(uint256 price);
+    event SellSignal(uint256 price);
+
+    modifier onlyBot() {
+        require(msg.sender == bot, "Not authorized");
+        _;
+    }
+
+    constructor(address _bot) {
+        owner = msg.sender;
+        bot = _bot;
+    }
+
+    function setTradingRange(
+        uint256 _support,
+        uint256 _resistance,
+        uint256 _profit
+    ) external {
+        require(msg.sender == owner, "Not owner");
+        require(_support < _resistance, "Invalid range");
+
+        supportPrice = _support;
+        resistancePrice = _resistance;
+        takeProfit = _profit;
+    }
+
+    function toggleTrading(bool status) external {
+        require(msg.sender == owner, "Not owner");
+        tradingEnabled = status;
+    }
+
+    function buySignal(uint256 price)
+        external onlyBot
+    {
+        require(tradingEnabled, "Trading disabled");
+        require(price <= supportPrice, "Not at support");
+
+        emit BuySignal(price);
+    }
+
+    function sellSignal(uint256 price)
+        external onlyBot
+    {
+        require(tradingEnabled, "Trading disabled");
+        require(price >= resistancePrice, "Not at resistance");
+
+        emit SellSignal(price);
+    }
+}
